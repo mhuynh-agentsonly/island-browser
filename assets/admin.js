@@ -19,8 +19,8 @@ let lastFocus = null;
 const ic = (id,c='') => `<svg viewBox="0 0 24 24" class="i ${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const isOn = () => store.on === true;
 const dirty = () => JSON.stringify(draft) !== JSON.stringify(store.saved);
-/* What stops a save, in page order: no approved websites, or 'Allow with exceptions' with none chosen. */
-const missing = () => (draft.sites.length ? [] : ['sites']).concat(CONTROLS.map(c => c[0]).filter(k => draft.ctl[k].m === 'allow' && !draft.ctl[k].ex.length));
+/* What stops a save, in page order: 'Allow with exceptions' with none chosen. (With no approved websites, Save changes is disabled.) */
+const missing = () => CONTROLS.map(c => c[0]).filter(k => draft.ctl[k].m === 'allow' && !draft.ctl[k].ex.length);
 const byName = (a,b) => a.n.localeCompare(b.n, undefined, {sensitivity:'base'});
 const sorted = () => { const l = draft.sites.slice().sort(byName); return S.sort==='az' ? l : l.reverse(); };
 
@@ -94,10 +94,10 @@ function islandHTML(){
     ${store.saved.sites.length ? '' : `<div class="warn">${ic('i-alert')}<div><b>Agents can’t work on this project yet</b>Other browsers are already blocked. Add at least 1 approved website and save, so agents can work in Island Browser.</div></div>`}</div>
   <div class="sec"><div class="shead"><div><h2>Approved websites</h2><p class="sub">Agents can only open these websites in Island Browser. At least 1 is required.</p></div>
     ${n ? `<span ${full?`data-tip="You’ve reached the limit of 50 websites.\nRemove one to add another." tabindex="0"`:''}><button class="btn p m" data-act="add" ${full?'disabled style="pointer-events:none"':''}>${ic('i-plus')}Add websites</button></span>` : ''}</div>
-    ${n ? tableHTML() : `<div class="empty"><img src="assets/empty-websites.png" alt=""><b>No approved websites yet</b><p>Add at least 1 website so agents can start working.</p><button class="btn o" data-act="add" ${S.err.sites?'aria-describedby="e-sites"':''}>Add websites</button>${S.err.sites?'<div class="e" id="e-sites">Add at least 1 website.</div>':''}</div>`}</div>
+    ${n ? tableHTML() : `<div class="empty"><img src="assets/empty-websites.png" alt=""><b>No approved websites yet</b><p>Add at least 1 website so agents can start working.</p><button class="btn o" data-act="add">Add websites</button></div>`}</div>
   <div class="sec"><h2>Security controls</h2><p class="sub">Everything is blocked by default. Allow an action only where agents need it.</p>
     ${CONTROLS.map(ctlHTML).join('')}
-    <div class="acts"><button class="btn" data-act="cancel">Cancel</button><button class="btn p" data-act="save" ${dirty()?'':'disabled'}>Save changes</button></div></div>`;
+    <div class="acts"><button class="btn" data-act="cancel">Cancel</button><button class="btn p" data-act="save" ${dirty() && n ? '' : 'disabled'}>Save changes</button></div></div>`;
 }
 function tableHTML(){
   const all = sorted(), pages = Math.max(1, Math.ceil(all.length/S.per)); S.page = Math.min(S.page, pages);
@@ -227,7 +227,7 @@ const ACT = {
     const bad = missing();
     if(bad.length){
       S.open = null; S.err = Object.fromEntries(bad.map(k => [k,true])); render();
-      const el = document.querySelector(bad[0]==='sites' ? '.empty [data-act=add]' : `[data-k="ex-${bad[0]}"]`);
+      const el = document.querySelector(`[data-k="ex-${bad[0]}"]`);
       el.focus({preventScroll:true}); return el.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
     }
     if(S.fail==='err') return toast('Failed to save changes.', true); store.saved = clone(draft); writeStore(store); render(); toast('Successfully saved changes.'); },
@@ -304,14 +304,15 @@ let tt; function toast(m, bad){ $('toast').innerHTML = `<div class="toast ${bad?
 function setDemo(k, v){
   if(k==='fail'){ S.fail = v; return renderStrip(); }
   const n = +v; if(M) closeModal();
-  store.saved = blankSettings(); store.saved.sites = SAMPLE.slice(0,n).map(a => newSite(a[0],a[1]));
-  if(n && store.on !== true) store.on = true; /* saved websites only show when Island Browser is on */
-  writeStore(store); draft = clone(store.saved); S.page = 1; S.open = null; render();
+  /* A number adds the websites without saving them, as if the admin had just added them. None goes back to the empty page. */
+  if(!n) store.saved = blankSettings();
+  if(n && store.on !== true) store.on = true; /* websites only show when Island Browser is on */
+  writeStore(store); draft = blankSettings(); draft.sites = SAMPLE.slice(0,n).map(a => newSite(a[0],a[1])); S.page = 1; S.open = null; S.err = {}; render();
   if(n && S.tab !== IB) goTab(IB);
 }
 function renderStrip(){
-  const modal = !!M, n = store.saved.sites.length;
-  drawProto(seg('n','Saved websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n) + seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)
+  const modal = !!M, n = draft.sites.length;
+  drawProto(seg('n','Websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n) + seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)
     + `<div class="grp"><span class="sl">Add websites pop-up</span><div class="segwrap"><button class="pb" data-act="fill" ${M&&M.kind==='add'?'':'disabled title="Open the Add websites pop-up first"'}>Fill in examples</button></div></div>`,
     `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html" data-bar>Start page</a><a class="pb" href="agent.html" data-bar>Agent flow →</a>`);
 }
