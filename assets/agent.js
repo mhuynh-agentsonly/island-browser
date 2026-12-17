@@ -67,7 +67,7 @@ const email = () => `<main class="mail"><div><div class="logo"><span class="dots
 
 /* ---------- project ---------- */
 /* Other browsers are blocked as soon as the toggle is on, so agents can arrive before any website is approved. */
-const ready = () => S.sites ? S.sites==='saved' : store.on===null || store.saved.sites.length > 0; /* S.sites: picked in the bar */
+const ready = () => S.sites ? S.sites==='saved' : store.on===null || store.saved.sites.length > 0; /* S.sites: picked in the pill */
 const open_ = () => !required() || (A().env==='island' && S.gate==='ok');
 function project(){
   const ok = open_(), name = `<div class="pn">${P} ${i(I.down)}</div>`;
@@ -158,8 +158,8 @@ function drawNote(){
 }
 function drawStrip(){
   const a = A(), r = required(), s = step();
-  $('strip').innerHTML = `<div class="strip"><a class="tag" href="index.html">Agent flow</a>${seg('step','Go to',[['detail','Project'],['email','Email',!r],['blocked','Blocked',!r],['setup','Setup',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s)}${seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess)}${seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req)}${seg('on','Admin toggle',[[true,'On'],[false,'Off']],r)}<button class="pb" data-act="reset">Reset</button><a class="pb" href="admin.html">Admin flow →</a></div>`;
-  fitStrip();
+  drawProto(seg('step','Go to',[['detail','Project'],['email','Email',!r],['blocked','Blocked',!r],['setup','Setup',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s) + seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess) + seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req) + seg('on','Admin toggle',[[true,'On'],[false,'Off']],r),
+    `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html">Start page</a><a class="pb" href="admin.html">Admin flow →</a>`);
 }
 
 document.addEventListener('click', e => {
@@ -168,6 +168,5 @@ document.addEventListener('click', e => {
   if(e.target.matches('.ov') && S.detail) ACT.close();
 });
 document.addEventListener('keydown', e => { if(e.key==='Escape' && S.detail) return ACT.close(); trapTab(e, $('over').querySelector('.md')); });
-addEventListener('resize', fitStrip);
 addEventListener('storage', e => { if(e.key!==KEY) return; const was = required(), mine = A(); store = loadStore(); store.agent = mine; S.sites = null; if(was !== required()) return sync(); if(S.gate==='wait' && ready()) S.gate = 'ok'; render(); });
 if(A().view==='project') enter(); else render();

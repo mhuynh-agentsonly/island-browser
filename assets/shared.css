@@ -1,4 +1,4 @@
-/* Shared by both flows: the dark prototype bar, and base rules. Not part of the product. */
+/* Shared by both flows: the prototype pill, and base rules. Not part of the product. */
 *{box-sizing:border-box}
 html,body{margin:0}
 :root{--font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -6,23 +6,24 @@ body{font:400 16px/1.35 var(--font);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:var(--font);font-size:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid #84adff;outline-offset:2px}
-.strip{position:fixed;left:16px;right:16px;margin:0 auto;width:max-content;bottom:14px;z-index:900;
-  background:#22303f;color:#fff;border-radius:24px;padding:6px 8px;display:flex;align-items:center;gap:6px;
-  box-shadow:0 12px 32px rgba(16,30,50,.30);font-size:12px;flex-wrap:wrap;justify-content:center;row-gap:6px;max-width:calc(100vw - 32px)}
-.strip .tag{background:rgba(11,185,138,.18);color:#7ff0cd;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:99px;white-space:nowrap;text-decoration:none}
-.strip .sl{color:#a3b5c7;padding:0 2px 0 7px;white-space:nowrap;font-weight:600}
-.strip .grp{display:inline-flex;align-items:center;gap:6px}
-.segwrap{display:flex;background:rgba(255,255,255,.09);border-radius:99px;padding:2px;gap:1px}
-.sb{border:0;background:transparent;color:#c3d1de;padding:6px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
-.sb:hover{color:#fff}.sb.on{background:#0a7f61;color:#fff}
-.pb{border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none}
-.pb:hover{background:rgba(255,255,255,.13)}
-.sb:disabled,.pb:disabled{opacity:.4;cursor:not-allowed}
-/* Next-step note: same dark look as the bar, so nobody takes it for part of the product. */
-.pnote{position:fixed;right:20px;bottom:var(--bar,76px);z-index:890;background:#22303f;color:#fff;border-radius:14px;padding:14px 16px;width:min(300px,calc(100vw - 40px));font-size:13px;line-height:1.45;box-shadow:0 12px 32px rgba(16,30,50,.30)}
+/* Prototype pill, bottom right: same look as the other Agents Only prototypes. */
+.proto{position:fixed;right:16px;bottom:16px;z-index:900;font-size:14px;line-height:20px}
+.ppill{display:inline-flex;align-items:center;gap:6px;background:#111827;color:#fff;border:0;border-radius:99px;padding:9px 14px;font-size:13px;line-height:18px;font-weight:500;box-shadow:0 6px 16px rgba(16,24,40,.2)}
+.ppill:hover,.ppill[aria-expanded=true]{background:#1f2a3d}.ppill svg{width:16px;height:16px}
+.pmenu{display:none;position:absolute;right:0;bottom:calc(100% + 8px);width:min(332px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.16);padding:14px}
+.proto.open .pmenu{display:grid;gap:14px}
+.grp{display:grid;gap:6px}
+.sl{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#667085}
+.segwrap{display:flex;flex-wrap:wrap;gap:6px}
+.sb,.pb{border:1px solid #d0d5dd;background:#fff;color:#344054;border-radius:8px;padding:5px 10px;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;text-decoration:none;text-align:center}
+.sb:hover,.pb:hover{background:#f3f4f6}.sb.on{background:#007460;border-color:#007460;color:#fff}
+.sb:disabled,.pb:disabled{opacity:.45;cursor:not-allowed}
+.pend{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #e5e7eb;padding-top:14px}.pend>*{flex:1}
+/* Next-step note: same dark look as the pill, so nobody takes it for part of the product. */
+.pnote{position:fixed;right:16px;bottom:64px;z-index:890;background:#111827;color:#fff;border-radius:14px;padding:14px 16px;width:min(300px,calc(100vw - 40px));font-size:13px;line-height:1.45;box-shadow:0 12px 32px rgba(16,30,50,.30)}
 .pnote b{display:block;color:#7ff0cd;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .pnote button{margin-top:10px;border:0;background:#0a7f61;color:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600}
 .pnote button:hover{background:#096b52}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 
-@media(max-width:560px){.strip .grp,.strip .segwrap{flex-wrap:wrap;justify-content:center;max-width:100%}}
+body:has(.proto.open) .pnote{display:none}

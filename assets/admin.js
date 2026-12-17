@@ -290,7 +290,7 @@ function hideTip(){ $('tip').innerHTML = ''; }
 /* ---------- toast ---------- */
 let tt; function toast(m, bad){ $('toast').innerHTML = `<div class="toast ${bad?'bad':''}"><span class="ci">${ic(bad?'i-alertc':'i-checkc')}</span><span class="t">${esc(m)}</span><button class="mx" data-act="untoast" aria-label="Close message">${ic('i-xc')}</button></div>`; clearTimeout(tt); tt = setTimeout(()=>{$('toast').innerHTML=''}, 5000); }
 
-/* ---------- prototype bar ---------- */
+/* ---------- prototype pill ---------- */
 function setDemo(k, v){
   if(k==='fail'){ S.fail = v; return renderStrip(); }
   const n = +v; if(M) closeModal();
@@ -301,13 +301,14 @@ function setDemo(k, v){
 }
 function renderStrip(){
   const modal = !!M, n = store.saved.sites.length;
-  $('strip').innerHTML = `<div class="strip"><a class="tag" href="index.html" data-bar>Admin flow</a>${seg('n','Saved websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n)}${seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)}<button class="pb" data-act="fill" ${M&&M.kind==='add'?'':'disabled title="Open the Add websites pop-up first"'}>Fill in examples</button><button class="pb" data-act="reset">Reset</button><a class="pb" href="agent.html" data-bar>Agent flow →</a></div>`;
-  fitStrip();
+  drawProto(seg('n','Saved websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n) + seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)
+    + `<div class="grp"><span class="sl">Add websites pop-up</span><div class="segwrap"><button class="pb" data-act="fill" ${M&&M.kind==='add'?'':'disabled title="Open the Add websites pop-up first"'}>Fill in examples</button></div></div>`,
+    `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html" data-bar>Start page</a><a class="pb" href="agent.html" data-bar>Agent flow →</a>`);
 }
 let viaBar = false;
 document.addEventListener('click', e => { if(e.target.closest('[data-bar]')) viaBar = true; }, true);
 addEventListener('beforeunload', e => { if(dirty() && !viaBar){ e.preventDefault(); e.returnValue = ''; } });
 addEventListener('pageshow', () => { viaBar = false; });
-addEventListener('resize', () => { shadows(); fitStrip(); });
+addEventListener('resize', () => { shadows(); });
 addEventListener('storage', e => { if(e.key!==KEY) return; const keep = dirty(); store = loadStore(); if(!keep) draft = clone(store.saved); render(); });
 render();

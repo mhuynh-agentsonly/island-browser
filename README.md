@@ -13,7 +13,7 @@ Clickable prototype for projects that require agents to use Island Browser. Plai
 | `admin.html` | Admin Portal: the toggle in project details, and the Island Browser tab (approved websites, security controls) |
 | `agent.html` | Agent Portal: project pop-up, approval email, blocked project, setup steps, session check, project not ready yet, training |
 
-The dark bar at the bottom of each flow isn't part of the design. It jumps between steps and cases.
+The "Prototype" button at the bottom right of each flow isn't part of the design. Its menu jumps between steps and cases.
 
 Both flows share their state in the browser (`localStorage`), so turning Island Browser on or off in Admin changes the Agent side. Open them in two tabs to see it happen live.
 
