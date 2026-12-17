@@ -117,13 +117,16 @@ function enter(){
   A().mail = true;
   clearTimeout(timer); S.detail = S.menu = S.hint = false; A().view = 'project'; if(A().stage!=='approved') A().stage = 'approved';
   if(required()){
-    if(A().env==='island'){ S.gate = 'checking'; timer = setTimeout(() => { S.gate = A().sess!=='ok' ? 'failed' : ready() ? 'ok' : 'wait'; render(); }, 2200); }
-    else S.gate = 'blocked';
+    /* The checking pop-up only shows the first time. After that the check is silent, and only a failed one shows. */
+    const result = () => { S.passed = A().sess==='ok'; S.gate = !S.passed ? 'failed' : ready() ? 'ok' : 'wait'; };
+    if(A().env!=='island'){ S.passed = false; S.gate = 'blocked'; }
+    else if(S.passed) result();
+    else { S.gate = 'checking'; timer = setTimeout(() => { result(); render(); }, 2200); }
   }
   scrollTo(0,0); save(); render();
 }
 /* Switching browser lands on Home. The agent then opens the project from its card or from the project dropdown. */
-function land(env){ A().stage = 'approved'; A().env = env; ACT.home(); S.hint = env==='island'; render(); scrollTo(0, 0); }
+function land(env){ S.passed = false; A().stage = 'approved'; A().env = env; ACT.home(); S.hint = env==='island'; render(); scrollTo(0, 0); }
 function go(view){ clearTimeout(timer); A().view = view; S.menu = S.hint = false; if(view!=='work') A().tab = 'Dashboard'; if(view==='email') A().mail = true; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
 function startDl(){ S.dl = 'busy'; clearTimeout(dlTimer); dlTimer = setTimeout(() => { S.dl = 'done'; drawDl(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 1800); }
 function step(){
@@ -142,7 +145,7 @@ const ACT = {
   apply(){ A().stage = 'approved'; A().mail = false; ACT.home(); }, /* no waiting for approval in the prototype; the email is a next step, never automatic */
   email(){ go('email'); },
   download(){ startDl(); render(); }, /* the pop-up stays the same: we can't tell if it's already installed */
-  open(){ land('other'); }, island(){ S.sites = null; land('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
+  open(){ land('other'); }, island(){ S.sites = null; land('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ S.passed = false; enter(); },
   undl(){ S.dl = null; drawDl(); },
   reset(){ clearTimeout(timer); const keep = store; store = freshStore(); store.on = keep.on; store.saved = keep.saved; S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null}; save(); render(); scrollTo(0,0); }
 };
@@ -150,9 +153,9 @@ const JUMP = {
   detail(){ A().stage = 'new'; A().env = 'other'; A().last = OWN; S.tab = 'available'; go('home'); S.detail = true; render(); },
   work(){ A().stage = 'approved'; A().last = OWN; go('work'); S.menu = true; render(); },
   email(){ A().stage = 'approved'; A().env = 'other'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
-  check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
-  wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; render(); },
-  ok(){ S.sites = 'saved'; A().env = required() ? 'island' : 'other'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; render(); } }
+  check(){ S.passed = false; A().env = 'island'; S.dl = null; S.sites = null; enter(); },
+  wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; S.passed = true; render(); },
+  ok(){ S.sites = 'saved'; A().env = required() ? 'island' : 'other'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; S.passed = true; render(); } }
 };
 function setDemo(k, v){
   if(k==='step') return JUMP[v]();
