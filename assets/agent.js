@@ -1,7 +1,7 @@
 const P = 'ABC Project';
 const AVAIL = ['RV Rental Platform','Long Project Name Inbound Service Desk for Acme Co.','Sales Campaign for New Subscribers','Inquiry Resolution for XYZ Banking Services','Virtual Receptionist Services for Law Firm'];
 let store = loadStore();
-/* gate: what the project page shows. blocked, setup (other browsers); checking, failed, ok (Island Browser) */
+/* gate: what the project page shows. blocked (other browsers); checking, failed, ok (Island Browser) */
 let S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null};
 let timer, dlTimer, lastFocus;
 const A = () => store.agent;
@@ -13,7 +13,6 @@ const I = {
   down:'<path d="m6 9 6 6 6-6"/>', right:'<path d="m9 18 6-6-6-6"/>', arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', xc:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-  bulb:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15 14c.2-1 .7-1.7 1.5-2.5A5 5 0 1 0 7.500 11.500C8.300 12.300 8.800 13 9 14z"/>',
   mon:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>', shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>', mail:'<rect x="7" y="3" width="15" height="11" rx="2"/><path d="m7.500 4.500 7 5 7-5"/><path d="M3 9c-1 7 4 12 11 12v-4l-4-1-1.500 1.500C6.500 16.500 5.500 15.500 5 14z"/>',
   ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/>', folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor"/>', file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/>'
@@ -81,11 +80,10 @@ function project(){
 }
 function gate(){
   const box = h => `<div class="ov"><div class="md" role="dialog" aria-modal="true" aria-labelledby="mt">${h}</div></div>`, back = '<button class="wb" data-act="home">Back to Home</button>';
-  if(S.gate==='setup') return box(`<div class="fi">${NAVICON.settings.replace('<svg','<svg width="24" height="24"')}</div><h3 id="mt">Finish setting up Island Browser</h3><p>Your download has started. Once it finishes:</p><ol class="stp"><li><i>1</i><div><b>Install Island Browser</b><span>Open the downloaded file and follow the prompts.</span></div></li><li><i>2</i><div><b>Sign in</b><span>Use the same account you use for the Agent Portal.</span></div></li><li><i>3</i><div><b>Open ${P} in Island Browser</b><span>Your training is in the Projects Dashboard.</span></div></li></ol><div>Download didn't start? <button class="tl" data-act="download">Download again</button></div><div class="ft" style="margin-top:28px"><button class="gb" data-act="home">Back to Home</button></div>`);
   if(S.gate==='checking') return box(`<div class="fi"><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2V6M12 18V22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93"/></svg></div><h3 id="mt">Checking your Island Browser session</h3><p>This only takes a few seconds.</p>`);
   if(S.gate==='failed') return box(`<div class="fi bad">${i(I.alert)}</div><h3 id="mt">We couldn't confirm your Island Browser session</h3><p>Sign in to Island Browser again, then try once more. If it still doesn't work, contact Support.</p><div class="ft e">${back}<button class="gb" data-act="retry" style="min-height:41px">Try again</button></div>`);
   if(S.gate==='wait') return box(`<div class="fi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3 id="mt">${P} isn't ready yet</h3><p>The websites you need are still being set up. Please check back later.</p><div class="ft"><button class="gb" data-act="home">Back to Home</button></div>`);
-  return box(`<img class="b" src="assets/blocked-banner.png" alt=""><h3 id="mt">Open ${P} in Island Browser</h3><p>To protect client data, training and work for this project are only available in Island Browser.</p><div class="tipb">${i(I.bulb)}<div><b>Already installed it?</b>Open Island Browser and sign in to the Agent Portal there.</div></div><div class="ft">${back}<button class="gb" data-act="download" style="min-height:41px">${i(I.dl)}Download Island Browser</button></div>`);
+  return box(`<img class="b" src="assets/blocked-banner.png?v=14" alt=""><h3 id="mt">Open ${P} in Island Browser</h3><p>To protect client data, training and work for this project are only available in Island Browser.</p><ol class="stp"><li><i>1</i><div><b>Install Island Browser</b><span>Download it and follow the prompts. Already installed? Go to step 2.</span></div></li><li><i>2</i><div><b>Sign in</b><span>Open Island Browser and use the same account you use for the Agent Portal.</span></div></li><li><i>3</i><div><b>Open ${P}</b><span>Your training is in the Projects Dashboard.</span></div></li></ol><div class="ft">${back}<button class="gb" data-act="download" style="min-height:41px">${i(I.dl)}Download Island Browser</button></div>`);
 }
 
 /* ---------- flow ---------- */
@@ -104,7 +102,7 @@ function go(view){ clearTimeout(timer); A().view = view; if(view==='email') A().
 function startDl(){ S.dl = 'busy'; clearTimeout(dlTimer); dlTimer = setTimeout(() => { S.dl = 'done'; drawDl(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 1800); }
 function step(){
   const a = A(); if(a.view==='email') return 'email'; if(a.view!=='project') return S.detail?'detail':'home';
-  return !required() || S.gate==='ok' ? 'ok' : S.gate==='wait' ? 'wait' : S.gate==='setup' ? 'setup' : S.gate==='blocked' ? 'blocked' : 'check';
+  return !required() || S.gate==='ok' ? 'ok' : S.gate==='wait' ? 'wait' : S.gate==='blocked' ? 'blocked' : 'check';
 }
 const ACT = {
   nav(v){ if(v==='Home') return ACT.home(); if(v==='Dashboard') return A().stage==='approved' && enter(); },
@@ -114,7 +112,7 @@ const ACT = {
   close(){ S.detail = false; render(); }, np(){},
   apply(){ A().stage = 'approved'; A().mail = false; ACT.home(); }, /* no waiting for approval in the prototype; the email is a next step, never automatic */
   email(){ go('email'); },
-  download(){ startDl(); if(A().view==='project') S.gate = 'setup'; render(); },
+  download(){ startDl(); render(); }, /* the pop-up stays the same: we can't tell if it's already installed */
   open(){ joined('other'); }, island(){ S.sites = null; joined('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
   undl(){ S.dl = null; drawDl(); },
   reset(){ clearTimeout(timer); const keep = store; store = freshStore(); store.on = keep.on; store.saved = keep.saved; S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null}; save(); render(); scrollTo(0,0); }
@@ -122,7 +120,7 @@ const ACT = {
 const JUMP = {
   detail(){ A().stage = 'new'; S.tab = 'available'; go('home'); S.detail = true; render(); },
   email(){ A().stage = 'approved'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
-  setup(){ A().env = 'other'; enter(); ACT.download(); }, check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
+  check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
   wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; render(); },
   ok(){ S.sites = 'saved'; A().env = 'island'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; render(); } }
 };
@@ -153,13 +151,13 @@ function drawNote(){
   const s = step(), a = A(); let n = null;
   if(s==='home' && a.stage==='approved' && a.mail===false && required()) n = ['The agent is approved and gets an email with the next steps.', 'email', 'See the approval email'];
   else if(s==='email') n = ['Next, the agent opens the project in the browser they normally use.', 'open', 'Open the project'];
-  else if(s==='setup' || (s==='home' && a.stage==='approved' && a.env==='other' && required())) n = ['Once Island Browser is installed, the agent signs in and opens the project there.', 'island', 'Open in Island Browser'];
+  else if(s==='blocked' || (s==='home' && a.stage==='approved' && a.env==='other' && required())) n = ['Once Island Browser is installed, the agent signs in and opens the project there.', 'island', 'Open in Island Browser'];
   else if(s==='wait') n = ['The pop-up closes once the admin saves the first website.', 'admin', 'Go to the Admin flow'];
   $('note').innerHTML = n ? `<div class="pnote"><b>Prototype</b>${n[0]}<br><button data-act="${n[1]}">${n[2]}</button></div>` : '';
 }
 function drawStrip(){
   const a = A(), r = required(), s = step();
-  drawProto(seg('step','Go to',[['detail','Project'],['email','Email',!r],['blocked','Blocked',!r],['setup','Setup',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s) + seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess) + seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req) + seg('on','Admin toggle',[[true,'On'],[false,'Off']],r),
+  drawProto(seg('step','Go to',[['detail','Project'],['email','Email',!r],['blocked','Blocked',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s) + seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess) + seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req) + seg('on','Admin toggle',[[true,'On'],[false,'Off']],r),
     `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html">Start page</a><a class="pb" href="admin.html">Admin flow →</a>`);
 }
 
