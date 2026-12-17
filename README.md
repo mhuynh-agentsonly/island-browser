@@ -11,7 +11,7 @@ Clickable prototype for projects that require agents to use Island Browser. Plai
 |---|---|
 | `index.html` | Start page with links to both flows |
 | `admin.html` | Admin Portal: the toggle in project details, and the Island Browser tab (approved websites, security controls) |
-| `agent.html` | Agent Portal: project pop-up, approval email, blocked project with setup steps, session check, project not ready yet, training |
+| `agent.html` | Agent Portal: project pop-up, project dropdown (Dashboard, Insights, Coaching), approval email, blocked project with setup steps, session check, project not ready yet, training |
 
 The "Prototype" button at the bottom right of each flow isn't part of the design. Its menu jumps between steps and cases.
 

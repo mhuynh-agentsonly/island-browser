@@ -1,10 +1,13 @@
 const P = 'ABC Project';
-const AVAIL = ['RV Rental Platform','Long Project Name Inbound Service Desk for Acme Co.','Sales Campaign for New Subscribers','Inquiry Resolution for XYZ Banking Services','Virtual Receptionist Services for Law Firm'];
+const OWN = 'RV Rental Platform'; /* a project the agent already works on, without Island Browser */
+const TABS = ['Dashboard','Insights','Coaching']; /* the tabs with a project dropdown */
+const AVAIL = ['Long Project Name Inbound Service Desk for Acme Co.','Sales Campaign for New Subscribers','Inquiry Resolution for XYZ Banking Services','Virtual Receptionist Services for Law Firm'];
 let store = loadStore();
 /* gate: what the project page shows. blocked (other browsers); checking, failed, ok (Island Browser) */
 let S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null};
 let timer, dlTimer, lastFocus;
 const A = () => store.agent;
+const tabOf = () => A().tab || 'Dashboard';
 const required = () => store.on !== false;
 const save = () => writeStore(store);
 
@@ -33,12 +36,12 @@ const stars = `<span class="st">3.6 <span class="stars" role="img" aria-label="3
 /* ---------- home ---------- */
 function rail(){
   const items = [['home','Home'],['trello','Dashboard'],['calendar','Schedule'],['trending-up','Insights'],['rocket','Coaching'],['dollar-sign','Earnings'],['user-plus','Referrals']];
-  const on = A().view==='project' ? 'Dashboard' : 'Home', b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" aria-label="${l}" title="${l}">${NAVICON[k]}</button>`;
+  const on = A().view==='home' ? 'Home' : tabOf(), b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" aria-label="${l}" title="${l}">${NAVICON[k]}</button>`;
   return `<aside class="rail"><div><div class="logo"><span class="dots">${'<i></i>'.repeat(9)}</span><span>Agents<br>Only</span></div><nav>${items.map(b).join('')}</nav></div><div style="display:grid;justify-items:center">${b(['settings','Settings'])}<span class="av"></span></div></aside>`;
 }
 const card = n => `<button class="pj" data-act="card" data-v="${esc(n)}"><div class="t"><span class="ty">${i(I.arrow)}</span><b>${esc(n)}</b>${i(I.right)}</div><div class="ln"><span>Type</span><span>Outbound</span></div><div class="ln"><span>Avg. Star Rating</span>${stars}</div><div class="ln"><span>Exp. Requirement</span><span>&lt;3 years</span></div><div class="ln"><span>Hiring From</span><span class="fl">${flag('Canada')} ${flag('Colombia')} +5</span></div></button>`;
 function home(){
-  const st = A().stage, on = S.tab==='ongoing', join = st==='approved'?[P]:[], pend = [];
+  const st = A().stage, on = S.tab==='ongoing', join = (st==='approved'?[P]:[]).concat(OWN), pend = [];
   const list = on ? (S.sub==='joined'?join:pend) : (st==='new'?[P]:[]).concat(AVAIL);
   return `<main class="home"><div class="wrap"><h1>Welcome back, Olivia!</h1>
     <div class="top"><div class="tier"><div><img src="assets/mascot-tier.png" alt=""><span>🚀 Tier 1 Preferred Agent</span></div><p>Way to go! You've made it to <b>the top tier</b>! You're one of the select few agents who get first dibs on the hottest new shifts for <b>Project A</b>! Get your booking on by heading over to the <u>Schedule</u> page. Keep rocking it!</p></div><div class="ban"><span>What is Star Rating? How Star Rating works and ways to improve performance.</span></div></div>
@@ -64,14 +67,25 @@ const email = () => `<main class="mail"><div><div class="logo"><span class="dots
   <div class="q"><b>💻 Check your device first</b><ul><li>Windows 10 or later, or macOS 12 or later</li><li>4 GB RAM (8 GB recommended)</li><li>Stable internet connection</li></ul></div>
   <p>Once it’s installed, open Island Browser and sign in to the Agent Portal. Your training is in the Projects Dashboard.</p><p>We’re excited to have you on board.</p><button class="gb" data-act="download">Download Island Browser</button><p style="margin:0">Cheers,<br>Your Agents Only Team</p></div></main>`;
 
+/* ---------- project dropdown ---------- */
+function picker(now){
+  const list = [OWN].concat(A().stage==='approved'?[P]:[]);
+  return `<div class="pick ${S.menu?'open':''}"><button class="pkb" data-act="menu" aria-haspopup="listbox" aria-expanded="${!!S.menu}" aria-label="Project: ${now}">${now}${i(I.down)}</button>${S.menu?`<div class="pkm" role="listbox" aria-label="All Projects"><small>All Projects</small>${list.map(n=>`<button role="option" aria-selected="${n===now}" data-act="pick" data-v="${n}">${n}${n===now?i('<path d="M20 6 9 17l-5-5"/>'):''}</button>`).join('')}</div>`:''}</div>`;
+}
+/* The agent's other project. The page itself is a picture, only the dropdown works. */
+const work = () => `<main class="shot t-${tabOf().toLowerCase()}"><img src="assets/tab-${tabOf().toLowerCase()}.jpg?v=15" alt="${tabOf()} for ${OWN}, with sample data">${picker(OWN)}</main>`;
+
 /* ---------- project ---------- */
 /* Other browsers are blocked as soon as the toggle is on, so agents can arrive before any website is approved. */
 const ready = () => S.sites ? S.sites==='saved' : store.on===null || store.saved.sites.length > 0; /* S.sites: picked in the pill */
 const open_ = () => !required() || (A().env==='island' && S.gate==='ok');
 function project(){
-  const ok = open_(), name = `<div class="pn">${P} ${i(I.down)}</div>`;
+  const ok = open_(), t = tabOf(), name = ok ? picker(P) : `<div class="pn">${P} ${i(I.down)}</div>`;
+  if(ok) A().last = P;
+  if(!ok && t!=='Dashboard') return `<main class="shot sk-t" aria-hidden="true"><img src="assets/skeleton-${t.toLowerCase()}.png?v=15" alt=""></main>`;
   if(!ok){ const b = w => `<i class="sk" style="width:${w}"></i>`;
     return `<main class="dash" aria-hidden="true"><div class="c1"><div class="hi"></div><div class="phd">${name}</div><div class="sg" style="visibility:hidden">.</div><div class="mt">${`<div class="bx">${b('40%')}${b('80%')}${b('60%')}</div>`.repeat(3)}</div><div class="tb"><div class="tbs" style="padding:20px;gap:32px">${'<i class="sk" style="width:80px;margin:0"></i>'.repeat(4)}</div>${`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:40px;padding:26px 20px">${'<i class="sk" style="margin:0"></i>'.repeat(4)}</div>`.repeat(5)}</div></div><div class="c2">${`<div class="bx">${b('35%')}${b('70%')}</div><div class="bx ring"><div></div><div style="border:0;width:80px;height:auto">${b('90px')}${b('90px')}</div></div><div class="bx">${b('30%')}${b('60%')}</div><div class="bx">${b('70%')}</div>`}</div></main>`; }
+  if(t!=='Dashboard') return `<main class="one">${name}<div class="tb"><div class="emp"><img src="assets/empty-contacts.png" alt=""><b>No data yet</b><p>Data will reflect as soon as you start taking contacts.</p></div></div></main>`;
   return `<main class="dash"><div class="c1"><div class="hi">Welcome back, Olivia!</div><div class="phd">${name}<button class="gb" data-act="np">${i(I.mail)}Handle Contacts Now</button></div>
     <div class="sg"><b>🔥 Surge Pay</b>May 13, Friday, 16:00 - 20:00</div>
     <div class="mt"><div class="bx"><span class="dd">--</span>Average Handle Time ⏳<div class="r"><span>Project average</span><b>02:00</b></div></div><div class="bx"><span class="dd">--</span>Average Ticket Price 🪙<div class="r"><span>Project average</span><b>$3.12</b></div></div><div class="bx gau">Average Sentiment<svg viewBox="0 0 122 70" aria-hidden="true"><path d="M6 66v-5a55 55 0 0 1 110 0v5" fill="none" stroke="#f2f4f7" stroke-width="10" stroke-linecap="round"/></svg><span class="dd">--</span><span>Project average <b>1.2</b></span></div></div>
@@ -83,42 +97,46 @@ function gate(){
   if(S.gate==='checking') return box(`<div class="fi"><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2V6M12 18V22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93"/></svg></div><h3 id="mt">Checking your Island Browser session</h3><p>This only takes a few seconds.</p>`);
   if(S.gate==='failed') return box(`<div class="fi bad">${i(I.alert)}</div><h3 id="mt">We couldn't confirm your Island Browser session</h3><p>Sign in to Island Browser again, then try once more. If it still doesn't work, contact Support.</p><div class="ft e">${back}<button class="gb" data-act="retry" style="min-height:41px">Try again</button></div>`);
   if(S.gate==='wait') return box(`<div class="fi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3 id="mt">${P} isn't ready yet</h3><p>The websites you need are still being set up. Please check back later.</p><div class="ft"><button class="gb" data-act="home">Back to Home</button></div>`);
-  return box(`<img class="b" src="assets/blocked-banner.png?v=14" alt=""><h3 id="mt">Open ${P} in Island Browser</h3><p>To protect client data, training and work for this project are only available in Island Browser.</p><ol class="stp"><li><i>1</i><div><b>Install Island Browser</b><span>Download it and follow the prompts. Already installed? Go to step 2.</span></div></li><li><i>2</i><div><b>Sign in</b><span>Open Island Browser and use the same account you use for the Agent Portal.</span></div></li><li><i>3</i><div><b>Open ${P}</b><span>Your training is in the Projects Dashboard.</span></div></li></ol><div class="ft">${back}<button class="gb" data-act="download" style="min-height:41px">${i(I.dl)}Download Island Browser</button></div>`);
+  return box(`<img class="b" src="assets/blocked-banner.png?v=15" alt=""><h3 id="mt">Open ${P} in Island Browser</h3><p>To protect client data, training and work for this project are only available in Island Browser.</p><ol class="stp"><li><i>1</i><div><b>Install Island Browser</b><span>Download it and follow the prompts. Already installed? Go to step 2.</span></div></li><li><i>2</i><div><b>Sign in</b><span>Open Island Browser and use the same account you use for the Agent Portal.</span></div></li><li><i>3</i><div><b>Open ${P}</b><span>Your training is in the Projects Dashboard.</span></div></li></ol><div class="ft">${back}<button class="gb" data-act="download" style="min-height:41px">${i(I.dl)}Download Island Browser</button></div>`);
 }
 
 /* ---------- flow ---------- */
 function enter(){
   A().mail = true;
-  clearTimeout(timer); S.detail = false; A().view = 'project'; if(A().stage!=='approved') A().stage = 'approved';
+  clearTimeout(timer); S.detail = S.menu = S.hint = false; A().view = 'project'; if(A().stage!=='approved') A().stage = 'approved';
   if(required()){
     if(A().env==='island'){ S.gate = 'checking'; timer = setTimeout(() => { S.gate = A().sess!=='ok' ? 'failed' : ready() ? 'ok' : 'wait'; render(); }, 2200); }
     else S.gate = 'blocked';
   }
   scrollTo(0,0); save(); render();
 }
-/* Every way into the project starts from the same details pop-up. Only "Go to Project" depends on the browser and the admin toggle. */
-function joined(env){ A().stage = 'approved'; A().env = env; ACT.home(); S.detail = true; render(); }
-function go(view){ clearTimeout(timer); A().view = view; if(view==='email') A().mail = true; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
+/* Switching browser lands on Home. The agent then opens the project from its card or from the project dropdown. */
+function land(env){ A().stage = 'approved'; A().env = env; ACT.home(); S.hint = env==='island'; render(); scrollTo(0, 0); }
+function go(view){ clearTimeout(timer); A().view = view; S.menu = S.hint = false; if(view!=='work') A().tab = 'Dashboard'; if(view==='email') A().mail = true; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
 function startDl(){ S.dl = 'busy'; clearTimeout(dlTimer); dlTimer = setTimeout(() => { S.dl = 'done'; drawDl(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 1800); }
 function step(){
-  const a = A(); if(a.view==='email') return 'email'; if(a.view!=='project') return S.detail?'detail':'home';
+  const a = A(); if(a.view==='email') return 'email'; if(a.view==='work') return 'work'; if(a.view!=='project') return S.detail?'detail':'home';
   return !required() || S.gate==='ok' ? 'ok' : S.gate==='wait' ? 'wait' : S.gate==='blocked' ? 'blocked' : 'check';
 }
 const ACT = {
-  nav(v){ if(v==='Home') return ACT.home(); if(v==='Dashboard') return A().stage==='approved' && enter(); },
+  nav(v){ if(v==='Home') return ACT.home(); if(!TABS.includes(v)) return;
+    A().tab = v; A().last===P && (!required() || A().env==='island') ? enter() : go('work'); },
   home(){ S.tab = A().stage==='new'?'available':'ongoing'; S.sub = 'joined'; go('home'); },
   tab(v){ S.tab = v; render(); }, sub(v){ S.sub = v; render(); },
-  card(v){ if(v!==P) return; S.detail = true; render(); }, enter(){ enter(); },
+  menu(){ S.menu = !S.menu; render(); document.querySelector(S.menu ? '.pkm [aria-selected=true]' : '.pkb')?.focus({preventScroll:true}); },
+  pick(v){ if(v===P) return enter(); A().last = v; go('work'); document.querySelector('.pkb').focus({preventScroll:true}); },
+  card(v){ if(v!==P) return; S.detail = true; render(); }, enter(){ A().tab = 'Dashboard'; enter(); },
   close(){ S.detail = false; render(); }, np(){},
   apply(){ A().stage = 'approved'; A().mail = false; ACT.home(); }, /* no waiting for approval in the prototype; the email is a next step, never automatic */
   email(){ go('email'); },
   download(){ startDl(); render(); }, /* the pop-up stays the same: we can't tell if it's already installed */
-  open(){ joined('other'); }, island(){ S.sites = null; joined('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
+  open(){ land('other'); }, island(){ S.sites = null; land('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
   undl(){ S.dl = null; drawDl(); },
   reset(){ clearTimeout(timer); const keep = store; store = freshStore(); store.on = keep.on; store.saved = keep.saved; S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null}; save(); render(); scrollTo(0,0); }
 };
 const JUMP = {
-  detail(){ A().stage = 'new'; S.tab = 'available'; go('home'); S.detail = true; render(); },
+  detail(){ A().stage = 'new'; A().last = OWN; S.tab = 'available'; go('home'); S.detail = true; render(); },
+  work(){ A().stage = 'approved'; A().last = OWN; go('work'); S.menu = true; render(); },
   email(){ A().stage = 'approved'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
   check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
   wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; render(); },
@@ -138,7 +156,7 @@ function sync(){ if(A().view==='project') enter(); else if(A().view==='email' &&
 let drawn = '';
 function render(){
   const v = A().view;
-  $('app').innerHTML = v==='email' ? email() : rail() + (v==='project' ? project() : home());
+  $('app').innerHTML = v==='email' ? email() : rail() + (v==='project' ? project() : v==='work' ? work() : home());
   const o = v==='home' && S.detail ? detail() : v==='project' && !open_() ? gate() : '';
   const key = o ? (S.detail?'detail':S.gate) : '';
   if(o && !drawn) lastFocus = document.activeElement;
@@ -150,23 +168,25 @@ function drawDl(){ $('dl').innerHTML = S.dl ? `<div class="dlp" role="status"><d
 function drawNote(){
   const s = step(), a = A(); let n = null;
   if(s==='home' && a.stage==='approved' && a.mail===false && required()) n = ['The agent is approved and gets an email with the next steps.', 'email', 'See the approval email'];
-  else if(s==='email') n = ['Next, the agent opens the project in the browser they normally use.', 'open', 'Open the project'];
+  else if(s==='email') n = ['Next, the agent goes to the Agent Portal in the browser they normally use.', 'open', 'Go to the Agent Portal'];
+  else if(s==='home' && S.hint) n = ['The agent is now signed in to Island Browser. Open ABC Project from its card, or from the project dropdown in Dashboard, Insights or Coaching.'];
   else if(s==='blocked' || (s==='home' && a.stage==='approved' && a.env==='other' && required())) n = ['Once Island Browser is installed, the agent signs in and opens the project there.', 'island', 'Open in Island Browser'];
   else if(s==='wait') n = ['The pop-up closes once the admin saves the first website.', 'admin', 'Go to the Admin flow'];
-  $('note').innerHTML = n ? `<div class="pnote"><b>Prototype</b>${n[0]}<br><button data-act="${n[1]}">${n[2]}</button></div>` : '';
+  $('note').innerHTML = n ? `<div class="pnote"><b>Prototype</b>${n[0]}${n[1]?`<br><button data-act="${n[1]}">${n[2]}</button>`:''}</div>` : '';
 }
 function drawStrip(){
   const a = A(), r = required(), s = step();
-  drawProto(seg('step','Go to',[['detail','Project'],['email','Email',!r],['blocked','Blocked',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s) + seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess) + seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req) + seg('on','Admin toggle',[[true,'On'],[false,'Off']],r),
+  drawProto(seg('step','Go to',[['detail','Project'],['email','Email',!r],['work','Dropdown'],['blocked','Blocked',!r],['check','Checking',!r],['wait','Not ready',!r],['ok','Training']],s) + seg('sess','Session check',[['ok','Passes'],['err','Fails']],a.sess) + seg('req','Also needs skills tests',[['basic','No'],['extra','Yes']],a.req) + seg('on','Admin toggle',[[true,'On'],[false,'Off']],r),
     `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html">Start page</a><a class="pb" href="admin.html">Admin flow →</a>`);
 }
 
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-seg]'); if(g) return setDemo(g.dataset.seg, g.dataset.v);
-  const a = e.target.closest('[data-act]'); if(a) return ACT[a.dataset.act](a.dataset.v);
+  const a = e.target.closest('[data-act]'); if(S.menu && !e.target.closest('.pick') && !e.target.closest('#strip')){ S.menu = false; if(!a) return render(); }
+  if(a) return ACT[a.dataset.act](a.dataset.v);
   if(e.target.matches('.ov') && S.detail) ACT.close();
 });
-document.addEventListener('keydown', e => { if(e.key==='Escape' && S.detail) return ACT.close(); trapTab(e, $('over').querySelector('.md')); });
+document.addEventListener('keydown', e => { if(e.key==='Escape' && S.menu) return ACT.menu(); if(e.key==='Escape' && S.detail) return ACT.close(); trapTab(e, $('over').querySelector('.md')); });
 addEventListener('storage', e => { if(e.key!==KEY) return; const was = required(), mine = A(); store = loadStore(); store.agent = mine; S.sites = null; if(was !== required()) return sync(); if(S.gate==='wait' && ready()) S.gate = 'ok'; render(); });
 if(A().stage==='applied') A().stage = 'new'; /* saved by an older version */
 if(A().view==='project') enter(); else render();
