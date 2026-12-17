@@ -147,12 +147,12 @@ const ACT = {
   reset(){ clearTimeout(timer); const keep = store; store = freshStore(); store.on = keep.on; store.saved = keep.saved; S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null}; save(); render(); scrollTo(0,0); }
 };
 const JUMP = {
-  detail(){ A().stage = 'new'; A().last = OWN; S.tab = 'available'; go('home'); S.detail = true; render(); },
+  detail(){ A().stage = 'new'; A().env = 'other'; A().last = OWN; S.tab = 'available'; go('home'); S.detail = true; render(); },
   work(){ A().stage = 'approved'; A().last = OWN; go('work'); S.menu = true; render(); },
-  email(){ A().stage = 'approved'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
+  email(){ A().stage = 'approved'; A().env = 'other'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
   check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
   wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; render(); },
-  ok(){ S.sites = 'saved'; A().env = 'island'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; render(); } }
+  ok(){ S.sites = 'saved'; A().env = required() ? 'island' : 'other'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; render(); } }
 };
 function setDemo(k, v){
   if(k==='step') return JUMP[v]();
@@ -166,8 +166,17 @@ function sync(){ if(A().view==='project') enter(); else if(A().view==='email' &&
 
 /* ---------- draw ---------- */
 let drawn = '';
+/* Prototype only: the window around the page shows which browser the agent is in. The email is always read in the normal one. */
+function drawFrame(){
+  const mail = A().view==='email', isl = A().env==='island' && !mail;
+  document.documentElement.dataset.browser = isl ? 'island' : 'regular';
+  $('frame').innerHTML = `<div class="fbar"><span class="fdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="furl">${i('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')}${mail ? 'Email' : 'Agent Portal'}</span><span class="fname" role="status">${isl
+    ? '<svg viewBox="0 0 240 240" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M120 0a120 120 0 1 0 0 240 120 120 0 0 0 0-240ZM52 120C38 120 28 108 31 96A92 92 0 0 1 209 96C212 108 202 120 188 120Z"/></svg>Island Browser'
+    : i('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>') + 'Regular browser'}</span></div>`;
+}
 function render(){
   const v = A().view;
+  drawFrame();
   const page = v==='email' ? email() : v==='project' ? project() : v==='work' ? work() : home(), side = $('app').querySelector('.rail');
   /* The side menu stays in place between pages, so it doesn't close and reopen under the mouse. */
   if(side && v!=='email'){ const on = v==='home' ? 'Home' : tabOf(); side.querySelectorAll('.ri').forEach(b => b.classList.toggle('on', b.dataset.tab===on)); $('app').querySelector('main').outerHTML = page; }

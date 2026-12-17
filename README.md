@@ -15,6 +15,8 @@ Clickable prototype for projects that require agents to use Island Browser. Plai
 
 The "Prototype" button at the bottom right of each flow isn't part of the design. Its menu jumps between steps and cases.
 
+The browser window around the Agent flow isn't part of the design either. It shows which browser the agent is in: gray for a regular browser, charcoal with the Island logo for Island Browser.
+
 Both flows share their state in the browser (`localStorage`), so turning Island Browser on or off in Admin changes the Agent side. Open them in two tabs to see it happen live.
 
 Device requirements and website limits are placeholders.
