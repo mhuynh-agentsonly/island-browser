@@ -34,9 +34,21 @@ const flag = c => `<span class="fl"><svg viewBox="0 0 16 11" aria-hidden="true">
 const stars = `<span class="st">3.6 <span class="stars" role="img" aria-label="3.6 out of 5 stars">★★★★★<i style="width:71%">★★★★★</i></span></span>`;
 
 /* ---------- home ---------- */
+/* The colored details behind a side menu icon. They show on hover and on the current tab, as in the design system. */
+const ACCENT = {
+  'home':'<path fill="#00ffc8" d="M4 7.500h2v15H4z"/><path fill="#00d0a3" d="M9 12.500h3v10H9z"/><path fill="#c7d7fe" d="m21 9-5-4v17h5z"/>',
+  'trello':'<path fill="#c7d7fe" d="M15 3h6v18h-6z"/><path fill="#00d0a3" d="M7 8h3v7H7z"/><path fill="#00ffc8" d="M14 6h3v6h-3z"/>',
+  'calendar':'<path fill="#00ffc8" d="M4 4.500h12v5H4z"/><path fill="#c7d7fe" d="M14 4h6v18h-6z"/>',
+  'trending-up':'<path stroke="#e0eaff" stroke-width="2" stroke-linecap="round" d="m2 19 6.600-6.500"/><path stroke="#00ffc8" stroke-width="3" stroke-linecap="round" d="m13 13.400 5.900-5.900"/>',
+  'rocket':'<rect x="9.400" y="17.300" width="13.300" height="3.100" rx="1.500" transform="rotate(-46 9.400 17.300)" fill="#e0eaff"/><path stroke="#00ffc8" stroke-linecap="round" d="M3 17.200.700 19.500M7 21.200l-2.300 2.300M4 20.200.700 23.500"/>',
+  'dollar-sign':'<path fill="#00ffc8" d="M9 11.500h3v8H9z"/><path fill="#e0eaff" d="M12 4.500h3v8h-3z"/>',
+  'user-plus':'<rect x="10" y="15.500" width="6" height="6" rx="2" fill="#e0eaff"/><circle cx="9" cy="6.500" r="4" fill="#00ffc8"/>',
+  'settings':'<g fill="#e0eaff"><circle cx="21" cy="12" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="12" cy="21" r="2"/><circle cx="6" cy="18" r="2"/></g><circle cx="12.500" cy="12" r="3.500" fill="#00ffc8"/>'
+};
+const navIcon = k => NAVICON[k].replace(/<svg[^>]*>/, m => `${m}<g class="ac">${ACCENT[k]}</g>`);
 function rail(){
   const items = [['home','Home'],['trello','Dashboard'],['calendar','Schedule'],['trending-up','Insights'],['rocket','Coaching'],['dollar-sign','Earnings'],['user-plus','Referrals']];
-  const on = A().view==='home' ? 'Home' : tabOf(), b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" aria-label="${l}" title="${l}">${NAVICON[k]}</button>`;
+  const on = A().view==='home' ? 'Home' : tabOf(), b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" aria-label="${l}" title="${l}">${navIcon(k)}</button>`;
   return `<aside class="rail"><div><div class="logo"><span class="dots">${'<i></i>'.repeat(9)}</span><span>Agents<br>Only</span></div><nav>${items.map(b).join('')}</nav></div><div style="display:grid;justify-items:center">${b(['settings','Settings'])}<span class="av"></span></div></aside>`;
 }
 const card = n => `<button class="pj" data-act="card" data-v="${esc(n)}"><div class="t"><span class="ty">${i(I.arrow)}</span><b>${esc(n)}</b>${i(I.right)}</div><div class="ln"><span>Type</span><span>Outbound</span></div><div class="ln"><span>Avg. Star Rating</span>${stars}</div><div class="ln"><span>Exp. Requirement</span><span>&lt;3 years</span></div><div class="ln"><span>Hiring From</span><span class="fl">${flag('Canada')} ${flag('Colombia')} +5</span></div></button>`;
