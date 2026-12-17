@@ -10,7 +10,7 @@ let uid = Date.now();
 const newSite = (n,u) => ({id:'s'+(uid++), n, u});
 let store = loadStore();
 let draft = clone(store.saved);
-let S = {tab:'Details', sort:'az', page:1, per:10, open:null, fail:'ok', cloud:true, tp:false, edit:{}};
+let S = {tab:'Details', sort:'az', page:1, per:10, open:null, fail:'ok', cloud:true, tp:false, edit:{}, err:{}};
 const BILL = {name:'Arria', addr:'185 22 South Street\nPortland, Oregon\n97123 USA'};
 let bill = clone(BILL);     // billing details, kept until the page reloads
 let M = null;              // the open pop-up
@@ -19,7 +19,8 @@ let lastFocus = null;
 const ic = (id,c='') => `<svg viewBox="0 0 24 24" class="i ${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const isOn = () => store.on === true;
 const dirty = () => JSON.stringify(draft) !== JSON.stringify(store.saved);
-const valid = () => draft.sites.length > 0 && CONTROLS.every(c => draft.ctl[c[0]].m === 'block' || draft.ctl[c[0]].ex.length > 0);
+/* What stops a save, in page order: no approved websites, or 'Allow with exceptions' with none chosen. */
+const missing = () => (draft.sites.length ? [] : ['sites']).concat(CONTROLS.map(c => c[0]).filter(k => draft.ctl[k].m === 'allow' && !draft.ctl[k].ex.length));
 const byName = (a,b) => a.n.localeCompare(b.n, undefined, {sensitivity:'base'});
 const sorted = () => { const l = draft.sites.slice().sort(byName); return S.sort==='az' ? l : l.reverse(); };
 
@@ -40,6 +41,8 @@ function render(){
   const sc = document.querySelector('.tabin'), x = sc ? sc.scrollLeft : 0;
   const tabs = TABS.concat(isOn() ? [IB] : []);
   if(!tabs.includes(S.tab)) S.tab = 'Details';
+  /* Errors appear only after Save changes is clicked, and each one goes away once it's fixed. */
+  const bad = dirty() ? missing() : []; Object.keys(S.err).forEach(k => { if(!bad.includes(k)) delete S.err[k]; });
   $('app').innerHTML = `
     <span class="lbl" id="plbl">Project</span>
     <div style="max-width:350px">${drop('proj','Project','ABC Project',`<div class="menu" role="listbox">${opt('proj','abc','ABC Project',true)}${opt('proj','rv','RV Rental Platform')}${opt('proj','sales','Sales Campaign for New Subscribers')}</div>`,'aria-labelledby="plbl"')}</div>
@@ -91,10 +94,10 @@ function islandHTML(){
     ${store.saved.sites.length ? '' : `<div class="warn">${ic('i-alert')}<div><b>Agents can’t work on this project yet</b>Other browsers are already blocked. Add at least 1 approved website and save, so agents can work in Island Browser.</div></div>`}</div>
   <div class="sec"><div class="shead"><div><h2>Approved websites</h2><p class="sub">Agents can only open these websites in Island Browser. At least 1 is required.</p></div>
     ${n ? `<span ${full?`data-tip="You’ve reached the limit of 50 websites.\nRemove one to add another." tabindex="0"`:''}><button class="btn p m" data-act="add" ${full?'disabled style="pointer-events:none"':''}>${ic('i-plus')}Add websites</button></span>` : ''}</div>
-    ${n ? tableHTML() : `<div class="empty"><img src="assets/empty-websites.png" alt=""><b>No approved websites yet</b><p>Add at least 1 website so agents can start working.</p><button class="btn o" data-act="add">Add websites</button></div>`}</div>
+    ${n ? tableHTML() : `<div class="empty"><img src="assets/empty-websites.png" alt=""><b>No approved websites yet</b><p>Add at least 1 website so agents can start working.</p><button class="btn o" data-act="add" ${S.err.sites?'aria-describedby="e-sites"':''}>Add websites</button>${S.err.sites?'<div class="e" id="e-sites">Add at least 1 website.</div>':''}</div>`}</div>
   <div class="sec"><h2>Security controls</h2><p class="sub">Everything is blocked by default. Allow an action only where agents need it.</p>
     ${CONTROLS.map(ctlHTML).join('')}
-    <div class="acts"><button class="btn" data-act="cancel">Cancel</button><button class="btn p" data-act="save" ${dirty()&&valid()?'':'disabled'}>Save changes</button></div></div>`;
+    <div class="acts"><button class="btn" data-act="cancel">Cancel</button><button class="btn p" data-act="save" ${dirty()?'':'disabled'}>Save changes</button></div></div>`;
 }
 function tableHTML(){
   const all = sorted(), pages = Math.max(1, Math.ceil(all.length/S.per)); S.page = Math.min(S.page, pages);
@@ -110,8 +113,8 @@ function ctlHTML([k,t,d]){
   const tags = ab.filter(s => c.ex.includes(s.id)).map(s => `<span class="tagx"><span>${esc(s.n)}</span><button data-act="untag" data-v="${k}:${s.id}" aria-label="Remove ${esc(s.n)}">${ic('i-x')}</button></span>`).join('');
   return `<div class="ctl"><div><b>${t}</b><p>${allow?'Allowed only on the websites you choose below.':d}</p></div>
     ${drop('m-'+k, t, allow?'Allow with exceptions':'Block', menu, `aria-label="${t}: ${allow?'Allow with exceptions':'Block'}"`)}
-    ${allow ? `<div class="ex"><span class="lbl">Approved exceptions</span><div class="dd" data-dd="${ex}"><div class="ddb msel" role="button" tabindex="0" data-act="open" data-k="${ex}" aria-haspopup="listbox" aria-label="Approved exceptions for ${t.toLowerCase()}" aria-expanded="${S.open===ex}"><span class="tags">${tags||'<span class="ph">Select websites</span>'}</span>${ic('i-down')}</div>
-      ${S.open===ex?`<div class="menu multi" role="listbox" aria-multiselectable="true">${ab.length?ab.map(s=>`<button role="option" data-act="ex" data-v="${k}:${s.id}" aria-selected="${c.ex.includes(s.id)}"><span class="cb">${ic('i-check')}</span><span>${esc(s.n)}</span></button>`).join(''):'<div class="none">No approved websites yet</div>'}</div>`:''}</div></div>` : ''}</div>`;
+    ${allow ? `<div class="ex"><span class="lbl">Approved exceptions</span><div class="dd" data-dd="${ex}"><div class="ddb msel ${S.err[k]?'bad':''}" ${S.err[k]?`aria-invalid="true" aria-describedby="e-${k}"`:''} role="button" tabindex="0" data-act="open" data-k="${ex}" aria-haspopup="listbox" aria-label="Approved exceptions for ${t.toLowerCase()}" aria-expanded="${S.open===ex}"><span class="tags">${tags||'<span class="ph">Select websites</span>'}</span>${ic('i-down')}</div>
+      ${S.open===ex?`<div class="menu multi" role="listbox" aria-multiselectable="true">${ab.length?ab.map(s=>`<button role="option" data-act="ex" data-v="${k}:${s.id}" aria-selected="${c.ex.includes(s.id)}"><span class="cb">${ic('i-check')}</span><span>${esc(s.n)}</span></button>`).join(''):'<div class="none">No approved websites yet</div>'}</div>`:''}</div>${S.err[k]?`<div class="e" id="e-${k}">Select at least 1 website, or choose Block.</div>`:''}</div>` : ''}</div>`;
 }
 
 /* ---------- pop-ups ---------- */
@@ -220,13 +223,20 @@ const ACT = {
   ex(v){ const [k,id] = v.split(':'), o = draft.ctl[k]; o.ex = o.ex.includes(id) ? o.ex.filter(i=>i!==id) : sortIds(o.ex.concat(id)); const t = document.querySelector('.menu.multi').scrollTop; render(); document.querySelector('.menu.multi').scrollTop = t; document.querySelector(`[data-act=ex][data-v="${v}"]`).focus({preventScroll:true}); },
   untag(v){ const [k,id] = v.split(':'), o = draft.ctl[k]; o.ex = o.ex.filter(i=>i!==id); render(); },
   cancel(){ draft = clone(store.saved); S.page = 1; render(); },
-  save(){ if(S.fail==='err') return toast('Failed to save changes.', true); store.saved = clone(draft); writeStore(store); render(); toast('Successfully saved changes.'); },
+  save(){
+    const bad = missing();
+    if(bad.length){
+      S.open = null; S.err = Object.fromEntries(bad.map(k => [k,true])); render();
+      const el = document.querySelector(bad[0]==='sites' ? '.empty [data-act=add]' : `[data-k="ex-${bad[0]}"]`);
+      el.focus({preventScroll:true}); return el.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+    }
+    if(S.fail==='err') return toast('Failed to save changes.', true); store.saved = clone(draft); writeStore(store); render(); toast('Successfully saved changes.'); },
   close(){ closeModal(); }, confirm(){ const f = M.act; closeModal(); f(); }, submit,
   rowadd(v,el){ if(el.getAttribute('aria-disabled')) return; M.rows.push(blankRow()); drawRows(); focusField(M.rows.length-1,'n'); $('addr').scrollIntoView({block:'nearest'}); },
   rowdel(v){ if(M.rows.length < 2) return; hideTip(); M.rows.splice(+v,1); M.rows.forEach((r,i)=>{ if(r.eu==='This address is already in the list.') r.eu = urlError(i); }); drawRows(); focusField(Math.min(+v,M.rows.length-1),'n'); },
   npp(){ /* Not part of this prototype. */ }, untoast(){ $('toast').innerHTML = ''; },
   fill(){ M.rows = M.kind==='add' ? EXAMPLE.slice(0,M.cap).map(a => ({...blankRow(), n:a[0], u:a[1]})) : M.rows; drawRows(); },
-  reset(){ closeModal(); store = freshStore(); writeStore(store); draft = clone(store.saved); S = {...S, tab:'Details', sort:'az', page:1, per:10, open:null, fail:'ok', cloud:true, tp:false, edit:{}}; bill = clone(BILL); render(); document.querySelector('.tabin').scrollLeft = 0; window.scrollTo(0,0); ACT.untoast(); }
+  reset(){ closeModal(); store = freshStore(); writeStore(store); draft = clone(store.saved); S = {...S, tab:'Details', sort:'az', page:1, per:10, open:null, fail:'ok', cloud:true, tp:false, edit:{}, err:{}}; bill = clone(BILL); render(); document.querySelector('.tabin').scrollLeft = 0; window.scrollTo(0,0); ACT.untoast(); }
 };
 const sortIds = ids => ids.slice().sort();
 
