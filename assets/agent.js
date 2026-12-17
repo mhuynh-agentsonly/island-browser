@@ -39,7 +39,7 @@ function rail(){
 }
 const card = n => `<button class="pj" data-act="card" data-v="${esc(n)}"><div class="t"><span class="ty">${i(I.arrow)}</span><b>${esc(n)}</b>${i(I.right)}</div><div class="ln"><span>Type</span><span>Outbound</span></div><div class="ln"><span>Avg. Star Rating</span>${stars}</div><div class="ln"><span>Exp. Requirement</span><span>&lt;3 years</span></div><div class="ln"><span>Hiring From</span><span class="fl">${flag('Canada')} ${flag('Colombia')} +5</span></div></button>`;
 function home(){
-  const st = A().stage, on = S.tab==='ongoing', join = st==='approved'?[P]:[], pend = st==='applied'?[P]:[];
+  const st = A().stage, on = S.tab==='ongoing', join = st==='approved'?[P]:[], pend = [];
   const list = on ? (S.sub==='joined'?join:pend) : (st==='new'?[P]:[]).concat(AVAIL);
   return `<main class="home"><div class="wrap"><h1>Welcome back, Olivia!</h1>
     <div class="top"><div class="tier"><div><img src="assets/mascot-tier.png" alt=""><span>🚀 Tier 1 Preferred Agent</span></div><p>Way to go! You've made it to <b>the top tier</b>! You're one of the select few agents who get first dibs on the hottest new shifts for <b>Project A</b>! Get your booking on by heading over to the <u>Schedule</u> page. Keep rocking it!</p></div><div class="ban"><span>What is Star Rating? How Star Rating works and ways to improve performance.</span></div></div>
@@ -107,12 +107,11 @@ function step(){
 }
 const ACT = {
   nav(v){ if(v==='Home') return ACT.home(); if(v==='Dashboard') return A().stage==='approved' && enter(); },
-  home(){ S.tab = A().stage==='new'?'available':'ongoing'; S.sub = A().stage==='applied'?'pending':'joined'; go('home'); },
+  home(){ S.tab = A().stage==='new'?'available':'ongoing'; S.sub = 'joined'; go('home'); },
   tab(v){ S.tab = v; render(); }, sub(v){ S.sub = v; render(); },
   card(v){ if(v!==P) return; S.detail = true; render(); }, enter(){ enter(); },
   close(){ S.detail = false; render(); }, np(){},
-  apply(){ A().stage = 'applied'; S.detail = false; S.tab = 'ongoing'; S.sub = 'pending'; save(); scrollTo(0,0); render(); },
-  approve(){ A().stage = 'approved'; required() ? go('email') : joined(A().env); },
+  apply(){ A().stage = 'approved'; required() ? go('email') : ACT.home(); }, /* no waiting for approval in the prototype */
   download(){ startDl(); if(A().view==='project') S.gate = 'setup'; render(); },
   open(){ joined('other'); }, island(){ S.sites = null; joined('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
   undl(){ S.dl = null; drawDl(); },
@@ -150,8 +149,7 @@ function render(){
 function drawDl(){ $('dl').innerHTML = S.dl ? `<div class="dlp" role="status"><div>Recent downloads<button data-act="undl" aria-label="Close downloads">${i(I.x)}</button></div><div class="it"><span style="color:#1570ef;display:flex">${i(I.file)}</span><div>IslandBrowserSetup.exe${S.dl==='busy'?'<small class="w">Downloading…</small><div class="bar"><i></i></div>':'<small>Download complete</small>'}</div>${S.dl==='done'?`<span style="color:#667085;display:flex">${i(I.folder)}</span>`:''}</div></div>` : ''; }
 function drawNote(){
   const s = step(), a = A(); let n = null;
-  if(s==='home' && a.stage==='applied') n = ['The agent has applied. Next, they get approved for training.', 'approve', required()?'See the approval email':'Open the project'];
-  else if(s==='email') n = ['Next, the agent opens the project in the browser they normally use.', 'open', 'Open the project'];
+  if(s==='email') n = ['The agent applied and got approved. Next, they open the project in the browser they normally use.', 'open', 'Open the project'];
   else if(s==='setup' || (s==='home' && a.stage==='approved' && a.env==='other' && required())) n = ['Once Island Browser is installed, the agent signs in and opens the project there.', 'island', 'Open in Island Browser'];
   else if(s==='wait') n = ['The pop-up closes once the admin saves the first website.', 'admin', 'Go to the Admin flow'];
   $('note').innerHTML = n ? `<div class="pnote"><b>Prototype</b>${n[0]}<br><button data-act="${n[1]}">${n[2]}</button></div>` : '';
@@ -169,4 +167,5 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(e.key==='Escape' && S.detail) return ACT.close(); trapTab(e, $('over').querySelector('.md')); });
 addEventListener('storage', e => { if(e.key!==KEY) return; const was = required(), mine = A(); store = loadStore(); store.agent = mine; S.sites = null; if(was !== required()) return sync(); if(S.gate==='wait' && ready()) S.gate = 'ok'; render(); });
+if(A().stage==='applied') A().stage = 'new'; /* saved by an older version */
 if(A().view==='project') enter(); else render();
