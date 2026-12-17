@@ -48,8 +48,8 @@ const ACCENT = {
 const navIcon = k => NAVICON[k].replace(/<svg[^>]*>/, m => `${m}<g class="ac">${ACCENT[k]}</g>`);
 function rail(){
   const items = [['home','Home'],['trello','Dashboard'],['calendar','Schedule'],['trending-up','Insights'],['rocket','Coaching'],['dollar-sign','Earnings'],['user-plus','Referrals']];
-  const on = A().view==='home' ? 'Home' : tabOf(), b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" aria-label="${l}" title="${l}">${navIcon(k)}</button>`;
-  return `<aside class="rail"><div><div class="logo"><span class="dots">${'<i></i>'.repeat(9)}</span><span>Agents<br>Only</span></div><nav>${items.map(b).join('')}</nav></div><div style="display:grid;justify-items:center">${b(['settings','Settings'])}<span class="av"></span></div></aside>`;
+  const on = A().view==='home' ? 'Home' : tabOf(), b = ([k,l]) => `<button class="ri ${l===on?'on':''}" data-act="nav" data-v="${l}" data-tab="${l}">${navIcon(k)}<span>${l}</span></button>`;
+  return `<aside class="rail"><div><div class="logo"><span class="dots">${'<i></i>'.repeat(9)}</span><span>Agents<br>Only</span></div><nav>${items.map(b).join('')}</nav></div><div class="rf">${b(['settings','Settings'])}<div class="me"><span class="av"></span><span>Olivia Rhye</span></div></div></aside>`;
 }
 const card = n => `<button class="pj" data-act="card" data-v="${esc(n)}"><div class="t"><span class="ty">${i(I.arrow)}</span><b>${esc(n)}</b>${i(I.right)}</div><div class="ln"><span>Type</span><span>Outbound</span></div><div class="ln"><span>Avg. Star Rating</span>${stars}</div><div class="ln"><span>Exp. Requirement</span><span>&lt;3 years</span></div><div class="ln"><span>Hiring From</span><span class="fl">${flag('Canada')} ${flag('Colombia')} +5</span></div></button>`;
 function home(){
@@ -168,7 +168,10 @@ function sync(){ if(A().view==='project') enter(); else if(A().view==='email' &&
 let drawn = '';
 function render(){
   const v = A().view;
-  $('app').innerHTML = v==='email' ? email() : rail() + (v==='project' ? project() : v==='work' ? work() : home());
+  const page = v==='email' ? email() : v==='project' ? project() : v==='work' ? work() : home(), side = $('app').querySelector('.rail');
+  /* The side menu stays in place between pages, so it doesn't close and reopen under the mouse. */
+  if(side && v!=='email'){ const on = v==='home' ? 'Home' : tabOf(); side.querySelectorAll('.ri').forEach(b => b.classList.toggle('on', b.dataset.tab===on)); $('app').querySelector('main').outerHTML = page; }
+  else $('app').innerHTML = (v==='email' ? '' : rail()) + page;
   const o = v==='home' && S.detail ? detail() : v==='project' && !open_() ? gate() : '';
   const key = o ? (S.detail?'detail':S.gate) : '';
   if(o && !drawn) lastFocus = document.activeElement;
