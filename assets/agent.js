@@ -188,7 +188,11 @@ function render(){
   if(key && key !== drawn){ const f = document.querySelector('.md .gb:not(:disabled), .md .mx'); f && f.focus({preventScroll:true}); }
   drawn = key; drawDl(); drawNote(); drawStrip();
 }
-function drawDl(){ $('dl').innerHTML = S.dl ? `<div class="dlp" role="status"><div>Recent downloads<button data-act="undl" aria-label="Close downloads">${i(I.x)}</button></div><div class="it"><span style="color:#1570ef;display:flex">${i(I.file)}</span><div>IslandBrowserSetup.exe${S.dl==='busy'?'<small class="w">Downloading…</small><div class="bar"><i></i></div>':'<small>Download complete</small>'}</div>${S.dl==='done'?`<span style="color:#667085;display:flex">${i(I.folder)}</span>`:''}</div></div>` : ''; }
+/* Clicking the finished download skips the install and sign-in, and lands on Home in Island Browser. */
+function drawDl(){
+  const done = S.dl==='done', tag = done ? 'button' : 'div';
+  $('dl').innerHTML = S.dl ? `<div class="dlp" role="status"><div>Recent downloads<button data-act="undl" aria-label="Close downloads">${i(I.x)}</button></div><${tag} class="it" ${done?'data-act="island" aria-label="Open IslandBrowserSetup.exe"':''}><span style="color:#1570ef;display:flex">${i(I.file)}</span><span class="tx">IslandBrowserSetup.exe${done?'<small>Download complete</small>':'<small class="w">Downloading…</small><span class="bar"><i></i></span>'}</span>${done?`<span style="color:#667085;display:flex">${i(I.folder)}</span>`:''}</${tag}></div>` : '';
+}
 function drawNote(){
   const s = step(), a = A(); let n = null;
   if(s==='home' && a.stage==='approved' && a.mail===false && required()) n = ['The agent is approved and gets an email with the next steps.', 'email', 'See the approval email'];
