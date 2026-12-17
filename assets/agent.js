@@ -90,6 +90,7 @@ function gate(){
 
 /* ---------- flow ---------- */
 function enter(){
+  A().mail = true;
   clearTimeout(timer); S.detail = false; A().view = 'project'; if(A().stage!=='approved') A().stage = 'approved';
   if(required()){
     if(A().env==='island'){ S.gate = 'checking'; timer = setTimeout(() => { S.gate = A().sess!=='ok' ? 'failed' : ready() ? 'ok' : 'wait'; render(); }, 2200); }
@@ -99,7 +100,7 @@ function enter(){
 }
 /* Every way into the project starts from the same details pop-up. Only "Go to Project" depends on the browser and the admin toggle. */
 function joined(env){ A().stage = 'approved'; A().env = env; ACT.home(); S.detail = true; render(); }
-function go(view){ clearTimeout(timer); A().view = view; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
+function go(view){ clearTimeout(timer); A().view = view; if(view==='email') A().mail = true; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
 function startDl(){ S.dl = 'busy'; clearTimeout(dlTimer); dlTimer = setTimeout(() => { S.dl = 'done'; drawDl(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 1800); }
 function step(){
   const a = A(); if(a.view==='email') return 'email'; if(a.view!=='project') return S.detail?'detail':'home';
@@ -111,7 +112,8 @@ const ACT = {
   tab(v){ S.tab = v; render(); }, sub(v){ S.sub = v; render(); },
   card(v){ if(v!==P) return; S.detail = true; render(); }, enter(){ enter(); },
   close(){ S.detail = false; render(); }, np(){},
-  apply(){ A().stage = 'approved'; required() ? go('email') : ACT.home(); }, /* no waiting for approval in the prototype */
+  apply(){ A().stage = 'approved'; A().mail = false; ACT.home(); }, /* no waiting for approval in the prototype; the email is a next step, never automatic */
+  email(){ go('email'); },
   download(){ startDl(); if(A().view==='project') S.gate = 'setup'; render(); },
   open(){ joined('other'); }, island(){ S.sites = null; joined('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
   undl(){ S.dl = null; drawDl(); },
@@ -149,7 +151,8 @@ function render(){
 function drawDl(){ $('dl').innerHTML = S.dl ? `<div class="dlp" role="status"><div>Recent downloads<button data-act="undl" aria-label="Close downloads">${i(I.x)}</button></div><div class="it"><span style="color:#1570ef;display:flex">${i(I.file)}</span><div>IslandBrowserSetup.exe${S.dl==='busy'?'<small class="w">Downloading…</small><div class="bar"><i></i></div>':'<small>Download complete</small>'}</div>${S.dl==='done'?`<span style="color:#667085;display:flex">${i(I.folder)}</span>`:''}</div></div>` : ''; }
 function drawNote(){
   const s = step(), a = A(); let n = null;
-  if(s==='email') n = ['The agent applied and got approved. Next, they open the project in the browser they normally use.', 'open', 'Open the project'];
+  if(s==='home' && a.stage==='approved' && a.mail===false && required()) n = ['The agent is approved and gets an email with the next steps.', 'email', 'See the approval email'];
+  else if(s==='email') n = ['Next, the agent opens the project in the browser they normally use.', 'open', 'Open the project'];
   else if(s==='setup' || (s==='home' && a.stage==='approved' && a.env==='other' && required())) n = ['Once Island Browser is installed, the agent signs in and opens the project there.', 'island', 'Open in Island Browser'];
   else if(s==='wait') n = ['The pop-up closes once the admin saves the first website.', 'admin', 'Go to the Admin flow'];
   $('note').innerHTML = n ? `<div class="pnote"><b>Prototype</b>${n[0]}<br><button data-act="${n[1]}">${n[2]}</button></div>` : '';
