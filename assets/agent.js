@@ -97,6 +97,8 @@ function enter(){
   }
   scrollTo(0,0); save(); render();
 }
+/* Every way into the project starts from the same details pop-up. Only "Go to Project" depends on the browser and the admin toggle. */
+function joined(env){ A().stage = 'approved'; A().env = env; ACT.home(); S.detail = true; render(); }
 function go(view){ clearTimeout(timer); A().view = view; S.detail = false; S.dl = null; scrollTo(0,0); save(); render(); }
 function startDl(){ S.dl = 'busy'; clearTimeout(dlTimer); dlTimer = setTimeout(() => { S.dl = 'done'; drawDl(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 300 : 1800); }
 function step(){
@@ -110,16 +112,16 @@ const ACT = {
   card(v){ if(v!==P) return; S.detail = true; render(); }, enter(){ enter(); },
   close(){ S.detail = false; render(); }, np(){},
   apply(){ A().stage = 'applied'; S.detail = false; S.tab = 'ongoing'; S.sub = 'pending'; save(); scrollTo(0,0); render(); },
-  approve(){ A().stage = 'approved'; required() ? go('email') : enter(); },
+  approve(){ A().stage = 'approved'; required() ? go('email') : joined(A().env); },
   download(){ startDl(); if(A().view==='project') S.gate = 'setup'; render(); },
-  open(){ A().env = 'other'; S.dl = null; enter(); }, island(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
+  open(){ joined('other'); }, island(){ S.sites = null; joined('island'); }, admin(){ location.href = 'admin.html'; }, retry(){ enter(); },
   undl(){ S.dl = null; drawDl(); },
   reset(){ clearTimeout(timer); const keep = store; store = freshStore(); store.on = keep.on; store.saved = keep.saved; S = {tab:'available', sub:'joined', detail:false, gate:'blocked', dl:null}; save(); render(); scrollTo(0,0); }
 };
 const JUMP = {
   detail(){ A().stage = 'new'; S.tab = 'available'; go('home'); S.detail = true; render(); },
-  email(){ A().stage = 'approved'; go('email'); }, blocked(){ ACT.open(); },
-  setup(){ A().env = 'other'; enter(); ACT.download(); }, check(){ ACT.island(); },
+  email(){ A().stage = 'approved'; go('email'); }, blocked(){ A().env = 'other'; S.dl = null; enter(); },
+  setup(){ A().env = 'other'; enter(); ACT.download(); }, check(){ A().env = 'island'; S.dl = null; S.sites = null; enter(); },
   wait(){ A().env = 'island'; A().sess = 'ok'; enter(); clearTimeout(timer); S.sites = 'none'; S.gate = 'wait'; render(); },
   ok(){ S.sites = 'saved'; A().env = 'island'; A().sess = 'ok'; enter(); if(required()){ clearTimeout(timer); S.gate = 'ok'; render(); } }
 };
