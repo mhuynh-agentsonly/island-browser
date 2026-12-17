@@ -204,4 +204,9 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if(e.key==='Escape' && S.menu) return ACT.menu(); if(e.key==='Escape' && S.detail) return ACT.close(); trapTab(e, $('over').querySelector('.md')); });
 addEventListener('storage', e => { if(e.key!==KEY) return; const was = required(), mine = A(); store = loadStore(); store.agent = mine; S.sites = null; if(was !== required()) return sync(); if(S.gate==='wait' && ready()) S.gate = 'ok'; render(); });
 if(A().stage==='applied') A().stage = 'new'; /* saved by an older version */
-if(A().view==='project') enter(); else render();
+/* A refresh, or opening the page again, starts on Home with no pop-up. The agent's progress is kept; Reset clears it.
+   Only coming straight from the Admin flow returns to the same place, to see what the admin changed. */
+history.scrollRestoration = 'manual';
+const how = performance.getEntriesByType('navigation')[0]?.type;
+const fromAdmin = how!=='reload' && /\/admin(\.html)?([?#]|$)/.test(document.referrer);
+if(!fromAdmin) ACT.home(); else if(A().view==='project') enter(); else render();
