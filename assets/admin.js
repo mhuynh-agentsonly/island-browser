@@ -18,6 +18,9 @@ let lastFocus = null;
 
 const ic = (id,c='') => `<svg viewBox="0 0 24 24" class="i ${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const isOn = () => store.on === true;
+/* Option 2: the toggle lives in the Island Browser tab, which always shows. Details only shows the status. */
+const OPT2 = new URLSearchParams(location.search).get('option') === '2';
+if(OPT2) document.title = 'Admin Portal (option 2) · Island Browser prototype';
 const dirty = () => JSON.stringify(draft) !== JSON.stringify(store.saved);
 /* What stops a save, in page order: 'Allow with exceptions' with none chosen. (With no approved websites, Save changes is disabled.) */
 const missing = () => CONTROLS.map(c => c[0]).filter(k => draft.ctl[k].m === 'allow' && !draft.ctl[k].ex.length);
@@ -39,7 +42,7 @@ const opt = (act, v, txt, sel) => `<button role="option" data-act="${act}" data-
 
 function render(){
   const sc = document.querySelector('.tabin'), x = sc ? sc.scrollLeft : 0;
-  const tabs = TABS.concat(isOn() ? [IB] : []);
+  const tabs = TABS.concat(isOn() || OPT2 ? [IB] : []);
   if(!tabs.includes(S.tab)) S.tab = 'Details';
   /* Errors appear only after Save changes is clicked, and each one goes away once it's fixed. */
   const bad = dirty() ? missing() : []; Object.keys(S.err).forEach(k => { if(!bad.includes(k)) delete S.err[k]; });
@@ -81,8 +84,10 @@ function detailsHTML(){
     ${f('Verification Required','Full Verification')}${f('Active','True')}${f('Created at','Mon Nov 27 2023 15:00:00 GMT+0700 (Indochina Time)')}
     <div><div class="k">Cloud Task Configuration</div>${tg('cloud','Cloud Task Configuration',S.cloud)}</div>
     <div><div class="k">TP Protect</div>${tg('tp','TP Protect',S.tp)}</div>
-    <div><div class="k">Island Browser</div>${tg('ib','Island Browser',isOn())}<div class="hint">Agents must use Island Browser for this project, from training onward.</div>
-      ${isOn()?`<button class="lnk" data-act="tab" data-v="${IB}">Set up approved websites</button>`:''}</div>
+    ${OPT2 ? `<div><div class="k">Island Browser</div><div class="v"><span>${isOn()?'On':'Off'}</span></div><div class="hint">Agents must use Island Browser for this project, from training onward.</div>
+      <button class="lnk" data-act="tab" data-v="${IB}">${isOn()?'Manage in Island Browser tab':'Set up in Island Browser tab'}</button></div>`
+    : `<div><div class="k">Island Browser</div>${tg('ib','Island Browser',isOn())}<div class="hint">Agents must use Island Browser for this project, from training onward.</div>
+      ${isOn()?`<button class="lnk" data-act="tab" data-v="${IB}">Set up approved websites</button>`:''}</div>`}
   </div></div>
   <div class="sec"><div class="rates"><h2>Project Pay Rates</h2><span>Last saved on <b>August 21, 2023, 10:54</b></span></div>
     ${r('Per Minute Productive','Flat Rate times Transaction Length','Per Minute','$0.05')}${r('Per Minute Scheduled','Flat Rate times login time of agent','Hourly Productive Time','$0.025')}${r('Transactional','Flat Rate times # of Transactions Handled','Per Minute','$0.015')}${r('Retail Chat Pilot','3-months introductory rate for retail clients, copy long 12345677...','Per Minute','$0.011')}
@@ -91,13 +96,22 @@ function detailsHTML(){
 function islandHTML(){
   const n = draft.sites.length, full = n >= MAX_SITES;
   return `<div class="sec"><h2>Island Browser configuration</h2><p class="sub">Choose which websites agents can open for this project, and what they can do there.</p>
-    ${store.saved.sites.length ? '' : `<div class="warn">${ic('i-alert')}<div><b>Agents can’t work on this project yet</b>Other browsers are already blocked. Add at least 1 approved website and save, so agents can work in Island Browser.</div></div>`}</div>
+    ${OPT2 ? statusHTML() : ''}
+    ${!isOn() || store.saved.sites.length ? '' : `<div class="warn">${ic('i-alert')}<div><b>Agents can’t work on this project yet</b>Other browsers are already blocked. Add at least 1 approved website and save, so agents can work in Island Browser.</div></div>`}</div>
   <div class="sec"><div class="shead"><div><h2>Approved websites</h2><p class="sub">Agents can only open these websites in Island Browser. At least 1 is required.</p></div>
     ${n ? `<span ${full?`data-tip="You’ve reached the limit of 50 websites.\nRemove one to add another." tabindex="0"`:''}><button class="btn p m" data-act="add" ${full?'disabled style="pointer-events:none"':''}>${ic('i-plus')}Add websites</button></span>` : ''}</div>
     ${n ? tableHTML() : `<div class="empty"><img src="assets/empty-websites.png" alt=""><b>No approved websites yet</b><p>Add at least 1 website so agents can start working.</p><button class="btn o" data-act="add">Add websites</button></div>`}</div>
   <div class="sec"><h2>Security controls</h2><p class="sub">Everything is blocked by default. Allow an action only where agents need it.</p>
     ${CONTROLS.map(ctlHTML).join('')}
     <div class="acts"><button class="btn" data-act="cancel">Cancel</button><button class="btn p" data-act="save" ${dirty() && n ? '' : 'disabled'}>Save changes</button></div></div>`;
+}
+/* Option 2: the toggle, at the top of the tab. It saves right away after the pop-up, apart from Save changes. */
+function statusHTML(){
+  const set = store.saved.sites.length > 0;
+  const hint = isOn() ? 'Agents must use Island Browser for this project, from training onward. Other browsers are blocked.'
+    : set ? 'Agents can use any browser for now.' : 'Agents can use any browser for now. You can set up websites and security controls below. They apply once you turn this on.';
+  return `<div class="stc"><div><b id="stc-t">Require Island Browser</b><p>${hint}</p></div>${tg('ib','Require Island Browser',isOn())}</div>
+    ${!isOn() && set ? `<div class="info" role="status">${ic('i-info')}<div><b>Island Browser is off</b>These websites and security controls are saved, but they don’t apply. Agents can use any browser until you turn it ${store.everOn?'back ':''}on.</div></div>` : ''}`;
 }
 function tableHTML(){
   const all = sorted(), pages = Math.max(1, Math.ceil(all.length/S.per)); S.page = Math.min(S.page, pages);
@@ -194,14 +208,24 @@ function guard(next){
   else next();
 }
 function goTab(t){ S.tab = t; S.edit = {}; S.open = null; S.page = 1; render(); showTab(); }
-function setOn(v){ store.on = v; writeStore(store); if(!v) draft = clone(store.saved); render(); }
+function setOn(v){ store.on = v; if(v) store.everOn = true; writeStore(store); if(!v) draft = clone(store.saved); render(); }
 
+/* Option 2: switching it doesn't touch unsaved changes below, and says it's done. */
+function setOn2(v){ store.on = v; if(v) store.everOn = true; writeStore(store); render(); toast(v ? 'Island Browser is on for this project.' : 'Island Browser is off for this project.'); }
+function toggle2(){
+  const go = 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. ';
+  if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn2(false));
+  if(store.saved.sites.length && store.everOn) return confirmBox('Turn Island Browser back on?', go+'Your saved settings will apply again.', 'Turn on', () => setOn2(true));
+  if(store.saved.sites.length) return confirmBox('Turn on Island Browser?', go+'Your approved websites and security controls will apply.', 'Turn on', () => setOn2(true));
+  confirmBox('Turn on Island Browser?', go+'They can’t open any websites there until you add at least 1.', 'Turn on', () => setOn2(true));
+}
 const ACT = {
   open(k,el){ k = el.dataset.k; S.open = S.open===k ? null : k; render(); const m = document.querySelector('.menu button[aria-selected=true], .menu button'); if(m && S.kb) m.focus(); else document.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true}); },
-  tab(v){ S.open = null; if(v===S.tab){ render(); showTab(); return; } render(); guard(() => goTab(v)); },
+  tab(v,el){ S.open = null; if(v===S.tab){ render(); showTab(); return; } render(); const link = el && el.matches('.lnk'); guard(() => { goTab(v); if(link) document.querySelector('.card').scrollIntoView({block:'start'}); }); },
   proj(v){ S.open = null; render(); /* Only ABC Project is set up. */ },
   toggle(v){
     if(v !== 'ib'){ S[v] = !S[v]; return render(); }
+    if(OPT2) return toggle2();
     if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn(false));
     if(store.saved.sites.length) return confirmBox('Turn Island Browser back on?', 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. Your saved settings will apply again.', 'Turn on', () => setOn(true));
     confirmBox('Turn on Island Browser?', 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. They can’t open any websites there until you add at least 1.', 'Turn on', () => setOn(true));
@@ -308,13 +332,13 @@ function setDemo(k, v){
   const n = +v; if(M) closeModal();
   /* A number adds the websites without saving them, as if the admin had just added them. None goes back to the empty page. */
   if(!n) store.saved = blankSettings();
-  if(n && store.on !== true) store.on = true; /* websites only show when Island Browser is on */
+  if(n && store.on !== true && !OPT2) store.on = true; /* websites only show when Island Browser is on */
   writeStore(store); draft = blankSettings(); draft.sites = SAMPLE.slice(0,n).map(a => newSite(a[0],a[1])); S.page = 1; S.open = null; S.err = {}; render();
   if(n && S.tab !== IB) goTab(IB);
 }
 function renderStrip(){
   const modal = !!M, n = draft.sites.length;
-  drawProto(seg('n','Websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n) + seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)
+  drawProto(`<div class="grp"><span class="sl">Admin design</span><span class="segwrap"><a class="sb ${OPT2?'':'on'}" href="admin.html" data-bar>Option 1</a><a class="sb ${OPT2?'on':''}" href="admin.html?option=2" data-bar>Option 2</a></span></div>` + seg('n','Websites',[[0,'None'],[3,'3'],[12,'12'],[47,'47'],[50,'50']],n) + seg('fail','On save',[['ok','Success'],['err','Fails']],S.fail)
     + `<div class="grp"><span class="sl">Add websites pop-up</span><div class="segwrap"><button class="pb" data-act="fill" ${M&&M.kind==='add'?'':'disabled title="Open the Add websites pop-up first"'}>Fill in examples</button></div></div>`,
     `<button class="pb" data-act="reset">Reset</button><a class="pb" href="index.html" data-bar>Start page</a><a class="pb" href="agent.html" data-bar>Agent flow →</a>`);
 }
