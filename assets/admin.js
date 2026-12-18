@@ -164,6 +164,8 @@ function msgs(i){
 }
 function urlError(i){
   const r = M.rows[i], u = r.u.trim(); if(!u) return '';
+  /* Only 1 address per field: a comma, semicolon, space or new line between two addresses gets its own message. */
+  if(u.split(/[\s,;]+/).filter(Boolean).length > 1) return M.kind==='edit' ? 'Enter 1 address only.' : 'Enter 1 address only. Use Add another website for more.';
   if(!validUrl(u)) return M.kind==='edit' ? 'Enter a valid address, like crm.example.com.' : 'Enter a valid address.';
   const k = norm(u);
   if(M.rows.some((o,j) => j < i && norm(o.u) === k) || draft.sites.some(s => s.id !== M.id && norm(s.u) === k)) return 'This address is already in the list.';
