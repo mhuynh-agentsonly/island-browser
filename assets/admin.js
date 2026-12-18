@@ -260,7 +260,7 @@ const ACT = {
   close(){ closeModal(); }, confirm(){ const f = M.act; closeModal(); f(); }, submit,
   rowadd(v,el){ if(el.getAttribute('aria-disabled')) return; M.rows.push(blankRow()); drawRows(); focusField(M.rows.length-1,'n'); $('addr').scrollIntoView({block:'nearest'}); },
   rowdel(v){ if(M.rows.length < 2) return; hideTip(); M.rows.splice(+v,1); M.rows.forEach((r,i)=>{ if(r.eu==='This address is already in the list.') r.eu = urlError(i); }); drawRows(); focusField(Math.min(+v,M.rows.length-1),'n'); },
-  npp(){ /* Not part of this prototype. */ }, untoast(){ $('toast').innerHTML = ''; },
+  npp(){ /* Not part of this prototype. */ }, untoast(){ hideToast(); },
   fill(){ M.rows = M.kind==='add' ? EXAMPLE.slice(0,M.cap).map(a => ({...blankRow(), n:a[0], u:a[1]})) : M.rows; drawRows(); },
   reset(){ closeModal(); store = freshStore(); writeStore(store); draft = clone(store.saved); S = {...S, tab:'Details', sort:'az', page:1, per:10, open:null, fail:'ok', cloud:true, tp:false, edit:{}, err:{}}; bill = clone(BILL); render(); document.querySelector('.tabin').scrollLeft = 0; window.scrollTo(0,0); ACT.untoast(); }
 };
@@ -324,7 +324,10 @@ function hideTip(){ $('tip').innerHTML = ''; }
 ['scroll','click'].forEach(ev => document.addEventListener(ev, hideTip, true));
 
 /* ---------- toast ---------- */
-let tt; function toast(m, bad){ $('toast').innerHTML = `<div class="toast ${bad?'bad':''}"><span class="ci">${ic(bad?'i-alertc':'i-checkc')}</span><span class="t">${esc(m)}</span><button class="mx" data-act="untoast" aria-label="Close message">${ic('i-xc')}</button></div>`; clearTimeout(tt); tt = setTimeout(()=>{$('toast').innerHTML=''}, 5000); }
+/* Slides in from the top right, and back out after 5 seconds or when closed. */
+let tt, tgone;
+function toast(m, bad){ clearTimeout(tt); clearTimeout(tgone); $('toast').innerHTML = `<div class="toast ${bad?'bad':''}"><span class="ci">${ic(bad?'i-alertc':'i-checkc')}</span><span class="t">${esc(m)}</span><button class="mx" data-act="untoast" aria-label="Close message">${ic('i-xc')}</button></div>`; tt = setTimeout(hideToast, 5000); }
+function hideToast(){ const t = $('toast').firstChild; clearTimeout(tt); if(!t || t.classList.contains('out')) return; t.classList.add('out'); tgone = setTimeout(() => { if(t.parentNode) t.remove(); }, 260); }
 
 /* ---------- prototype pill ---------- */
 function setDemo(k, v){
