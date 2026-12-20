@@ -214,7 +214,7 @@ function setOn(v){ store.on = v; if(v) store.everOn = true; writeStore(store); i
 function setOn2(v){ store.on = v; if(v) store.everOn = true; writeStore(store); render(); toast(v ? 'Island Browser is on for this project.' : 'Island Browser is off for this project.'); }
 function toggle2(){
   const go = 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. ';
-  if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn2(false));
+  if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn2(false), {red:true});
   if(store.saved.sites.length && store.everOn) return confirmBox('Turn Island Browser back on?', go+'Your saved settings will apply again.', 'Turn on', () => setOn2(true));
   if(store.saved.sites.length) return confirmBox('Turn on Island Browser?', go+'Your approved websites and security controls will apply.', 'Turn on', () => setOn2(true));
   confirmBox('Turn on Island Browser?', go+'They can’t open any websites there until you add at least 1.', 'Turn on', () => setOn2(true));
@@ -226,7 +226,7 @@ const ACT = {
   toggle(v){
     if(v !== 'ib'){ S[v] = !S[v]; return render(); }
     if(OPT2) return toggle2();
-    if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn(false));
+    if(isOn()) return confirmBox('Turn off Island Browser?', 'Agents can work on this project in any browser again. Your approved websites and security controls are kept in case you turn it back on.', 'Turn off', () => setOn(false), {red:true});
     if(store.saved.sites.length) return confirmBox('Turn Island Browser back on?', 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. Your saved settings will apply again.', 'Turn on', () => setOn(true));
     confirmBox('Turn on Island Browser?', 'This starts right away. Agents using another browser will be blocked from this project until they switch to Island Browser. They can’t open any websites there until you add at least 1.', 'Turn on', () => setOn(true));
   },
